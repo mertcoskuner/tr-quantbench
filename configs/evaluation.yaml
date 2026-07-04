@@ -1,0 +1,45 @@
+seed: 42
+
+belebele:
+  hf_id: facebook/belebele
+  languages:
+    turkish: tur_Latn
+    english: eng_Latn
+  split: test
+  output_path: data/evaluation/belebele/
+
+mmlu:
+  enabled: true
+  english:
+    hf_id: cais/mmlu
+    subset: all
+    split: test
+  turkish:
+    hf_id: malhajar/MMLU-tr
+    subset: all
+    split: test
+  n_shots: 5
+  n_samples: 1000
+  sample_seed: 42
+  output_path: data/evaluation/mmlu/
+
+perplexity:
+  n_tokens: 100000
+  languages:
+    turkish:
+      sources:
+        - hf_id: HuggingFaceFW/fineweb-2
+          subset: tur_Latn
+          split: train
+        - hf_id: wikimedia/wikipedia
+          subset: 20231101.tr
+          split: train
+    english:
+      sources:
+        - hf_id: allenai/c4
+          subset: en
+          split: validation
+        - hf_id: wikimedia/wikipedia
+          subset: 20231101.en
+          split: train
+  output_path: data/evaluation/perplexity/

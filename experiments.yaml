@@ -1,0 +1,96 @@
+# TR-QuantBench Experiment Grid
+#
+# Each experiment is a (model, method, calibration) triple.
+# required: true  -> core scope, must run
+# required: false -> extension, run only if compute allows
+#
+# Run:
+#   python run_experiments.py                              # required only
+#   python run_experiments.py --all                        # all experiments
+#   python run_experiments.py --ids core-gptq-en core-gptq-tr
+
+experiments:
+
+  # -- Core: primary model, GPTQ, all three calibration conditions ----------
+  - id: core-gptq-en
+    required: true
+    model: llama-3.1-8b-instruct
+    method: gptq
+    calibration: english
+    evaluations: [belebele, perplexity, mmlu]
+
+  - id: core-gptq-ml
+    required: true
+    model: llama-3.1-8b-instruct
+    method: gptq
+    calibration: multilingual
+    evaluations: [belebele, perplexity, mmlu]
+
+  - id: core-gptq-tr
+    required: true
+    model: llama-3.1-8b-instruct
+    method: gptq
+    calibration: turkish
+    evaluations: [belebele, perplexity, mmlu]
+
+  # -- Extension: primary model, AWQ ---------------------------------------
+  - id: ext-awq-en
+    required: false
+    model: llama-3.1-8b-instruct
+    method: awq
+    calibration: english
+    evaluations: [belebele, perplexity, mmlu]
+
+  - id: ext-awq-ml
+    required: false
+    model: llama-3.1-8b-instruct
+    method: awq
+    calibration: multilingual
+    evaluations: [belebele, perplexity, mmlu]
+
+  - id: ext-awq-tr
+    required: false
+    model: llama-3.1-8b-instruct
+    method: awq
+    calibration: turkish
+    evaluations: [belebele, perplexity, mmlu]
+
+  # -- Extension: second model, GPTQ ---------------------------------------
+  - id: ext2-gptq-en
+    required: false
+    model: qwen-2.5-7b-instruct
+    method: gptq
+    calibration: english
+    evaluations: [belebele, perplexity, mmlu]
+
+  - id: ext2-gptq-ml
+    required: false
+    model: qwen-2.5-7b-instruct
+    method: gptq
+    calibration: multilingual
+    evaluations: [belebele, perplexity, mmlu]
+
+  - id: ext2-gptq-tr
+    required: false
+    model: qwen-2.5-7b-instruct
+    method: gptq
+    calibration: turkish
+    evaluations: [belebele, perplexity, mmlu]
+
+# FP16 baselines -- run once per model, independent of calibration condition
+baselines:
+  - model: llama-3.1-8b-instruct
+    required: true
+    evaluations: [belebele, perplexity, mmlu]
+
+  - model: qwen-2.5-7b-instruct
+    required: false
+    evaluations: [belebele, perplexity, mmlu]
+
+# Tokenizer density analysis -- run once per model
+tokenizer_analysis:
+  - model: llama-3.1-8b-instruct
+    required: true
+
+  - model: qwen-2.5-7b-instruct
+    required: false

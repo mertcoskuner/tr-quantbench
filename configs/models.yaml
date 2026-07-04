@@ -1,0 +1,14 @@
+models:
+  llama-3.1-8b-instruct:
+    hf_id: meta-llama/Llama-3.1-8B-Instruct
+    role: primary
+    dtype: float16
+    max_length: 4096
+
+  qwen-2.5-7b-instruct:
+    hf_id: Qwen/Qwen2.5-7B-Instruct
+    role: extension
+    dtype: float16
+    max_length: 4096
+
+cache_dir: null 

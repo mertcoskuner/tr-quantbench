@@ -1,0 +1,19 @@
+seed: 42
+
+gptq:
+  bits: 4
+  group_size: 128
+  desc_act: false
+  damp_percent: 0.01
+  # Number of calibration sequences fed to GPTQ
+  n_samples: 128
+
+awq:
+  bits: 4
+  group_size: 128
+  zero_point: true
+  version: GEMM
+  n_samples: 128
+
+# Output directory pattern: results/quantized/{model}/{method}/{calibration}/
+output_root: results/quantized

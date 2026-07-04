@@ -1,0 +1,76 @@
+{
+  "model": "llama-3.1-8b-instruct",
+  "kind": "quantized",
+  "method": "gptq",
+  "calibration": "english",
+  "quantization_config": {
+    "bits": 4,
+    "group_size": 128,
+    "desc_act": false,
+    "damp_percent": 0.01,
+    "n_samples": 128
+  },
+  "evaluations": {
+    "belebele": {
+      "accuracy_overall": 0.5427777777777778,
+      "by_language": {
+        "turkish": {
+          "accuracy": 0.4666666666666667,
+          "n_examples": 900
+        },
+        "english": {
+          "accuracy": 0.6188888888888889,
+          "n_examples": 900
+        }
+      },
+      "n_examples": 1800
+    },
+    "perplexity": {
+      "by_language": {
+        "turkish": {
+          "ppl": 18.43678826050683,
+          "nll": 2.914348030534962,
+          "n_tokens": 100000,
+          "n_blocks": 49
+        },
+        "english": {
+          "ppl": 8.385818502375406,
+          "nll": 2.1265420055827358,
+          "n_tokens": 100000,
+          "n_blocks": 49
+        }
+      }
+    },
+    "mmlu": {
+      "accuracy_overall": 0.5242087986584365,
+      "by_language": {
+        "english": {
+          "accuracy": 0.6150833214641789,
+          "n_examples": 14042
+        },
+        "turkish": {
+          "accuracy": 0.43296388988201645,
+          "n_examples": 13985
+        }
+      },
+      "n_examples": 28027
+    }
+  },
+  "provenance": {
+    "git_commit": "ea44bf7c53de9c29a93732b07ef65f9508caeb33",
+    "timestamp_utc": "2026-05-21T09:37:43.225234Z",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "library_versions": {
+      "torch": "2.10.0+cu128",
+      "transformers": "5.9.0",
+      "datasets": "4.8.5",
+      "auto_gptq": null,
+      "gptqmodel": "7.0.0",
+      "autoawq": "0.2.9"
+    },
+    "config_hashes": {
+      "evaluation_yaml_sha8": "91e3dc8d",
+      "calibration_yaml_sha8": "2033b1f9"
+    }
+  }
+}

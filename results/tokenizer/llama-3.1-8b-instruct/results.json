@@ -1,0 +1,37 @@
+{
+  "model": "llama-3.1-8b-instruct",
+  "kind": "tokenizer_density",
+  "by_language": {
+    "turkish": {
+      "n_tokens": 180679,
+      "n_words": 79343,
+      "n_sentences": 5911,
+      "tokens_per_word": 2.2771889139558623,
+      "tokens_per_sentence": 30.56657080020301
+    },
+    "english": {
+      "n_tokens": 137948,
+      "n_words": 98086,
+      "n_sentences": 5464,
+      "tokens_per_word": 1.4063984666517138,
+      "tokens_per_sentence": 25.24670571010249
+    }
+  },
+  "provenance": {
+    "git_commit": "ea44bf7c53de9c29a93732b07ef65f9508caeb33",
+    "timestamp_utc": "2026-05-21T09:37:43.225234Z",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "library_versions": {
+      "torch": "2.10.0+cu128",
+      "transformers": "5.9.0",
+      "datasets": "4.8.5",
+      "auto_gptq": null,
+      "gptqmodel": "7.0.0",
+      "autoawq": "0.2.9"
+    },
+    "config_hashes": {
+      "evaluation_yaml_sha8": "91e3dc8d",
+      "calibration_yaml_sha8": "2033b1f9"
+    }
+  }
+}

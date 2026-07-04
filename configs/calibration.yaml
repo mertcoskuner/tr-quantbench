@@ -1,0 +1,68 @@
+seed: 42
+
+# Each calibration set is truncated/padded to exactly seq_len tokens per sequence.
+n_sequences: 128
+seq_len: 512
+
+conditions:
+  english:
+    sources:
+      - name: c4
+        hf_id: allenai/c4
+        subset: en
+        split: train
+        weight: 0.7
+      - name: wikipedia_en
+        hf_id: wikimedia/wikipedia
+        subset: 20231101.en
+        split: train
+        weight: 0.3
+    output_path: data/calibration/english/calibration.jsonl
+
+  multilingual:
+    sources:
+      - name: c4_en
+        hf_id: allenai/c4
+        subset: en
+        split: train
+        weight: 0.25
+      - name: fineweb2_de
+        hf_id: HuggingFaceFW/fineweb-2
+        subset: deu_Latn
+        split: train
+        weight: 0.15
+      - name: fineweb2_fr
+        hf_id: HuggingFaceFW/fineweb-2
+        subset: fra_Latn
+        split: train
+        weight: 0.15
+      - name: fineweb2_zh
+        hf_id: HuggingFaceFW/fineweb-2
+        subset: cmn_Hani
+        split: train
+        weight: 0.15
+      - name: fineweb2_ar
+        hf_id: HuggingFaceFW/fineweb-2
+        subset: arb_Arab
+        split: train
+        weight: 0.15
+      - name: fineweb2_tr
+        hf_id: HuggingFaceFW/fineweb-2
+        subset: tur_Latn
+        split: train
+        weight: 0.15
+    output_path: data/calibration/multilingual/calibration.jsonl
+
+  turkish:
+    sources:
+      - name: fineweb2_tr
+        hf_id: HuggingFaceFW/fineweb-2
+        subset: tur_Latn
+        split: train
+        weight: 0.7
+      - name: wikipedia_tr
+        hf_id: wikimedia/wikipedia
+        subset: 20231101.tr
+        split: train
+        weight: 0.3
+    output_path: data/calibration/turkish/calibration.jsonl

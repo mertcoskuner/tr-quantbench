@@ -1,0 +1,68 @@
+{
+  "model": "qwen-2.5-7b-instruct",
+  "kind": "baseline",
+  "dtype": "float16",
+  "evaluations": {
+    "belebele": {
+      "accuracy_overall": 0.5088888888888888,
+      "by_language": {
+        "turkish": {
+          "accuracy": 0.43555555555555553,
+          "n_examples": 900
+        },
+        "english": {
+          "accuracy": 0.5822222222222222,
+          "n_examples": 900
+        }
+      },
+      "n_examples": 1800
+    },
+    "perplexity": {
+      "by_language": {
+        "turkish": {
+          "ppl": 16.053392547221808,
+          "nll": 2.7759202008984403,
+          "n_tokens": 100000,
+          "n_blocks": 49
+        },
+        "english": {
+          "ppl": 8.788508255686349,
+          "nll": 2.1734449880441415,
+          "n_tokens": 100000,
+          "n_blocks": 49
+        }
+      }
+    },
+    "mmlu": {
+      "accuracy_overall": 0.6079137974096407,
+      "by_language": {
+        "english": {
+          "accuracy": 0.7043868394815553,
+          "n_examples": 14042
+        },
+        "turkish": {
+          "accuracy": 0.5110475509474437,
+          "n_examples": 13985
+        }
+      },
+      "n_examples": 28027
+    }
+  },
+  "provenance": {
+    "git_commit": "ea44bf7c53de9c29a93732b07ef65f9508caeb33",
+    "timestamp_utc": "2026-05-21T09:37:43.225234Z",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "library_versions": {
+      "torch": "2.10.0+cu128",
+      "transformers": "5.9.0",
+      "datasets": "4.8.5",
+      "auto_gptq": null,
+      "gptqmodel": "7.0.0",
+      "autoawq": "0.2.9"
+    },
+    "config_hashes": {
+      "evaluation_yaml_sha8": "91e3dc8d",
+      "calibration_yaml_sha8": "2033b1f9"
+    }
+  }
+}
