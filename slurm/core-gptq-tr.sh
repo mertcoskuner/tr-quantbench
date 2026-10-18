@@ -14,6 +14,6 @@ set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
 mkdir -p logs
 # Activate your environment first (see README), e.g.:
-#   pip install -r requirements-cu118.txt
+#   pip install -r requirements.txt   (CUDA 11.8 hosts: see README)
 python scripts/check_cuda_env.py
 python main.py --task quant_eval --model llama-3.1-8b-instruct --method gptq --calibration turkish --evaluations belebele perplexity mmlu

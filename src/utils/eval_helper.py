@@ -1,11 +1,4 @@
-"""Run a set of evaluation tasks against a single (model, tokenizer) pair.
-
-Eval task implementations live in src/evaluation/. They are imported lazily so
-this module can be imported even before those files have content.
-
-Each task module is expected to expose `evaluate(model, tokenizer, config, device)`
-returning a JSON-serializable dict.
-"""
+"""Run a set of evaluation tasks against a single (model, tokenizer) pair."""
 
 from __future__ import annotations
 
@@ -15,9 +8,9 @@ from typing import Any, Mapping
 def load_task(task_name: str):
     """Lazily import the evaluator function for `task_name` from src/evaluation/.
 
-    Returns the module's `evaluate(model, tokenizer, config, device)` callable.
-    Raises ValueError for unknown task names and NotImplementedError if the
-    target module exists but has not defined `evaluate` yet.
+    Returns the module's `evaluate(model, tokenizer, config, device)` callable. Raises
+    ValueError for unknown task names and NotImplementedError if the target module
+    exists but has not defined `evaluate` yet.
     """
     if task_name == "belebele":
         from src.evaluation import belebele as mod
@@ -48,7 +41,10 @@ def run_evaluations(
     results: dict[str, Any] = {}
     for task in tasks:
         if task == "mmlu" and not eval_config.get("mmlu", {}).get("enabled", False):
-            results[task] = {"skipped": True, "reason": "mmlu.enabled is false in evaluation.yaml"}
+            results[task] = {
+                "skipped": True,
+                "reason": "mmlu.enabled is false in evaluation.yaml",
+            }
             continue
         evaluate = load_task(task)
         results[task] = evaluate(model, tokenizer, eval_config.get(task, {}), device)

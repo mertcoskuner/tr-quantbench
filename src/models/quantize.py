@@ -1,24 +1,12 @@
-"""
-Quantize a HuggingFace model with GPTQ or AWQ using a pre-built calibration JSONL.
-
-Public API:
-
-    quantize_model(
-        model_key, models_config,
-        calibration_jsonl_path,
-        method,                   # "gptq" | "awq"
-        quant_config,             # configs/quantization.yaml as a dict
-        calibration_condition,
-        seq_len,
-    ) -> Path                     # directory containing the saved quantized weights
-"""
+"""Quantize a HuggingFace model with GPTQ or AWQ using a pre-built calibration JSONL."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Mapping
 
-from util import quant_artifact_dir, read_jsonl
+from src.utils.io_helper import read_jsonl
+from src.utils.run_helper import quant_artifact_dir
 
 
 def quantize_model(
@@ -30,18 +18,7 @@ def quantize_model(
     calibration_condition: str,
     seq_len: int,
 ) -> Path:
-    """
-    End-to-end quantization pipeline. Returns the artifact directory.
-
-    Flow:
-        1. Resolve the HF id from models.yaml and the artifact directory.
-        2. Load the tokenizer.
-        3. Read raw calibration text from the JSONL.
-        4. Tokenize the entire corpus, concatenate, and chunk into n_samples blocks
-           of exactly seq_len tokens (used by GPTQ; AWQ takes raw text directly).
-        5. Dispatch to the GPTQ or AWQ backend, both of which load the FP16 model,
-           quantize in place, and save the result + tokenizer to the artifact dir.
-    """
+    """End-to-end quantization pipeline. Returns the artifact directory."""
     import torch
 
     from src.models.loader import load_tokenizer
@@ -60,7 +37,9 @@ def quantize_model(
     n_samples = int(method_cfg.get("n_samples", 128))
 
     output_root = quant_config.get("output_root", "results/quantized")
-    output_dir = quant_artifact_dir(output_root, model_key, method, calibration_condition)
+    output_dir = quant_artifact_dir(
+        output_root, model_key, method, calibration_condition
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     tokenizer = load_tokenizer(model_key, models_config)
@@ -71,7 +50,9 @@ def quantize_model(
         if text:
             texts.append(text)
     if not texts:
-        raise ValueError(f"No 'text' fields found in calibration JSONL: {calibration_jsonl_path}")
+        raise ValueError(
+            f"No 'text' fields found in calibration JSONL: {calibration_jsonl_path}"
+        )
 
     encoded = tokenizer(
         texts,
@@ -113,7 +94,9 @@ def quantize_model(
             desc_act=bool(method_cfg.get("desc_act", False)),
             damp_percent=float(method_cfg.get("damp_percent", 0.01)),
         )
-        model = AutoGPTQForCausalLM.from_pretrained(model_hf_id, quantize_config=quantize_config)
+        model = AutoGPTQForCausalLM.from_pretrained(
+            model_hf_id, quantize_config=quantize_config
+        )
         if device == "cuda":
             model.model.to(device)
         model.quantize(token_blocks)

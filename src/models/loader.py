@@ -1,15 +1,4 @@
-"""
-HuggingFace model and tokenizer loaders.
-
-Two entry points so that lightweight tasks (tokenizer analysis, calibration prep)
-do not pull GBs of model weights:
-
-    load_tokenizer(model_key, models_config) -> tokenizer
-    load_model(model_key, models_config, dtype, device) -> (model, tokenizer)
-
-Both look up the model's HF id in the models YAML; the loader knows nothing
-about the experiment grid.
-"""
+"""HuggingFace model and tokenizer loaders."""
 
 from __future__ import annotations
 
@@ -17,12 +6,8 @@ from typing import Mapping
 
 
 def load_tokenizer(model_key: str, models_config: Mapping):
-    """
-    Load just the HuggingFace tokenizer for `model_key` from the models YAML.
-
-    Llama-3.1 ships without a pad_token, so we set pad_token = eos_token as the
-    standard fallback. Padding is not used during quantization (we chunk to a
-    fixed seq_len) but downstream eval/inference may rely on a defined pad token.
+    """Load the tokenizer of ``model_key``; a missing pad token falls back to EOS
+    (Llama-3.1 ships without one).
     """
     from transformers import AutoTokenizer
 
@@ -52,11 +37,10 @@ def load_model(
     dtype: str | None = None,
     device: str = "cuda",
 ):
-    """
-    Load the model in `dtype` (default: from models.yaml) onto `device`,
-    plus its tokenizer. Returns (model, tokenizer).
+    """Load the model in ``dtype`` (default from models.yaml) on ``device`` and return
+    ``(model, tokenizer)``.
 
-    Accepted dtype strings: "float16"/"fp16", "bfloat16"/"bf16", "float32"/"fp32".
+    ``dtype`` accepts float16/fp16, bfloat16/bf16 and float32/fp32.
     """
     import torch
     from transformers import AutoModelForCausalLM

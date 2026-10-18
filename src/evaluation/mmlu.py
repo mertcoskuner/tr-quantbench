@@ -1,30 +1,4 @@
-"""
-MMLU (English) and TR-MMLU (Turkish) zero-shot accuracy via single-letter scoring.
-
-Reads the per-language JSONL files written by src/data/evaluation.prepare_mmlu
-(under config["output_path"]). For each example, scores the four single-letter
-completions " A", " B", " C", " D" given the prompt:
-
-    Question: {question}
-    A. {choices[0]}
-    B. {choices[1]}
-    C. {choices[2]}
-    D. {choices[3]}
-    Answer:
-
-Picks the argmax letter and compares to the example's `answer` index (0-3).
-
-5-shot variant requires loading the MMLU dev split (5 demos per subject) and is
-not implemented here; extend prepare_mmlu and this module if config["n_shots"] > 0.
-
-Returned dict shape:
-
-    {
-        "accuracy_overall": float,
-        "by_language": {lang: {"accuracy": float, "n_examples": int}, ...},
-        "n_examples": int,
-    }
-"""
+"""MMLU (English) and TR-MMLU (Turkish) zero-shot accuracy via single-letter scoring."""
 
 from __future__ import annotations
 
@@ -32,8 +6,7 @@ import random
 from pathlib import Path
 from typing import Mapping
 
-from util import read_jsonl
-
+from src.utils.io_helper import read_jsonl
 
 LETTERS = ("A", "B", "C", "D")
 
@@ -41,9 +14,8 @@ LETTERS = ("A", "B", "C", "D")
 def _maybe_subsample(items: list, n_samples, seed: int) -> list:
     """Deterministically subsample `items` to `n_samples` with the given seed.
 
-    A null or non-positive cap is treated as 'use everything', so the full-MMLU
-    split is the default while a budgeted subsample is still available when GPU
-    time is tight.
+    A null or non-positive cap is treated as 'use everything', so the full-MMLU split is
+    the default while a budgeted subsample is still available when GPU time is tight.
     """
     if n_samples is None or n_samples <= 0 or len(items) <= n_samples:
         return items
@@ -52,8 +24,7 @@ def _maybe_subsample(items: list, n_samples, seed: int) -> list:
 
 
 def evaluate(model, tokenizer, config: Mapping, device: str) -> dict:
-    """
-    Score MMLU/TR-MMLU per language and return overall accuracy.
+    """Score MMLU/TR-MMLU per language and return overall accuracy.
 
     `device` is informational; tensors go to the model's actual device via
     `next(model.parameters()).device`.
@@ -78,11 +49,10 @@ def evaluate(model, tokenizer, config: Mapping, device: str) -> dict:
                 f"MMLU JSONL not found: {path}. Run --task data_prep_eval with mmlu.enabled=true first."
             )
 
-        # Materialize, then subsample with a fixed seed per language tag so
-        # the English and Turkish caps don't draw identical row indices but
-        # are reproducible across runs of the same condition.
         all_rows = list(read_jsonl(path))
-        rows = _maybe_subsample(all_rows, n_samples, seed=sample_seed + hash(lang_tag) % 10_000)
+        rows = _maybe_subsample(
+            all_rows, n_samples, seed=sample_seed + hash(lang_tag) % 10_000
+        )
 
         correct = 0
         examples = 0
@@ -102,8 +72,12 @@ def evaluate(model, tokenizer, config: Mapping, device: str) -> dict:
             scores: list[float] = []
             for letter in LETTERS:
                 full_text = prompt + " " + letter
-                prefix_ids = tokenizer(prompt, return_tensors="pt").input_ids.to(model_device)
-                full_ids = tokenizer(full_text, return_tensors="pt").input_ids.to(model_device)
+                prefix_ids = tokenizer(prompt, return_tensors="pt").input_ids.to(
+                    model_device
+                )
+                full_ids = tokenizer(full_text, return_tensors="pt").input_ids.to(
+                    model_device
+                )
                 prefix_len = prefix_ids.shape[1]
 
                 with torch.no_grad():

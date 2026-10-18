@@ -5,26 +5,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from params import RunParams
+from src.params.run_params import RunParams
 from src.models.loader import load_tokenizer
-from util import load_yaml, read_jsonl, write_json
+from src.utils.io_helper import load_yaml, read_jsonl, write_json
 
 
 def run_tokenizer(params: RunParams) -> None:
-    """
-    Compute tokenization-density statistics for `params.model.key` on the held-out
-    perplexity corpora (which are balanced across TR and EN by construction in
-    src/data/evaluation.prepare_perplexity).
-
-    Per language:
-        - n_tokens     : len(tokenizer.encode(full_text))
-        - n_words      : whitespace-split count
-        - n_sentences  : split on [.!?]+ (simple, language-agnostic)
-        - tokens_per_word, tokens_per_sentence
-
-    Writes results/tokenizer/{model}/results.json. Used to test the project's core
-    hypothesis: Turkish should show a higher tokens/word ratio than English on the
-    same tokenizer, partially explaining quantization degradation differences.
+    """Compute tokens/word and tokens/sentence for TR vs. EN on the held-out perplexity
+    corpora.
     """
     models_cfg = load_yaml(params.model.config_path)
     eval_cfg = load_yaml(params.evaluation.config_path)

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Literal
 
 Task = Literal[
@@ -22,5 +22,5 @@ class PipelineParams:
     task: Task
     ids: tuple[str, ...] = ()
     all_experiments: bool = False
-    experiments_file: str = "experiments.yaml"
+    experiments_file: str = "experiments/grid.yaml"
     results_dir: str = "results"

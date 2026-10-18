@@ -4,17 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from params import RunParams
+from src.params.run_params import RunParams
 from src.models.loader import load_model
-from util import load_yaml, run_evaluations, set_seed, write_json
+from src.utils.eval_helper import run_evaluations
+from src.utils.io_helper import load_yaml, write_json
+from src.utils.run_helper import set_seed
 
 
 def run_baseline(params: RunParams) -> None:
-    """
-    Load `params.model.key` in its configured dtype (FP16 by default) and run every
-    eval task in `params.evaluation.tasks`. Writes a single results JSON to
-    results/baseline/{model}/results.json. Acts as the FP16 reference point that
-    quantized runs are compared against.
+    """Evaluate the FP16 model on every task and write
+    ``results/baseline/{model}/results.json``.
     """
     models_cfg = load_yaml(params.model.config_path)
     eval_cfg = load_yaml(params.evaluation.config_path)

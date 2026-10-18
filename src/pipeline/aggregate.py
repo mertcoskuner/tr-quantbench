@@ -7,16 +7,14 @@ import json
 import math
 from pathlib import Path
 
-from params import RunParams
+from src.params.run_params import RunParams
 from src.analysis.degradation import compute_degradation
-from util import ensure_dir
+from src.utils.io_helper import ensure_dir
 
 
-# ---------------------------------------------------------------------------
-# Statistics helpers
-# ---------------------------------------------------------------------------
-
-def _wilson_ci(p: float | None, n: int | None, z: float = 1.96) -> tuple[float, float] | None:
+def _wilson_ci(
+    p: float | None, n: int | None, z: float = 1.96
+) -> tuple[float, float] | None:
     """95% Wilson score interval for a binomial proportion. Returns (lo, hi) or None."""
     if p is None or n is None or n <= 0:
         return None
@@ -72,10 +70,6 @@ def _write_md_table(path: Path, title: str, rows: list[dict]) -> str:
     return md
 
 
-# ---------------------------------------------------------------------------
-# Discovery (kind-based, robust to nested directory layouts)
-# ---------------------------------------------------------------------------
-
 def _load_baselines(root: Path) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for path in sorted(root.rglob("results.json")):
@@ -95,7 +89,10 @@ def _load_quantized(root: Path) -> list[dict]:
             data = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             continue
-        if data.get("kind") == "quantized" and {"model", "method", "calibration"} <= data.keys():
+        if (
+            data.get("kind") == "quantized"
+            and {"model", "method", "calibration"} <= data.keys()
+        ):
             out.append(data)
     return out
 
@@ -112,25 +109,12 @@ def _load_tokenizers(root: Path) -> dict[str, dict]:
     return out
 
 
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
-
 def run_aggregate(params: RunParams) -> None:
-    """
-    Walk the configured results root and produce cross-cutting tables under
-    {results_root}/aggregated/:
-
-        A) calibration_comparison: TR Belebele + MMLU per (model, method, calibration)
-           plus FP16 baseline, with 95% Wilson CIs on accuracies.
-        B) degradation: per (model, method, calibration), TR vs EN deltas across
-           Belebele, MMLU and perplexity, with tokens/word density joined in.
-        C) tokenizer_density: tokens/word, tokens/sentence per model with corpus
-           stats and a methodology note.
-        D) tokenization_vs_degradation: scatter and Pearson r between
-           TR/EN tokens-per-word ratio and TR perplexity relative increase (Q3).
+    """Write the cross-experiment CSV, Markdown and PNG tables under
+    ``{results_root}/aggregated/``.
     """
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
@@ -147,7 +131,6 @@ def run_aggregate(params: RunParams) -> None:
         f"tokenizer={len(tokenizer_runs)}"
     )
 
-    # -- C) Tokenizer density (built first so degradation table can join) ---
     table_c_rows: list[dict] = []
     density_by_model: dict[str, float] = {}
     for model, data in tokenizer_runs.items():
@@ -159,16 +142,18 @@ def run_aggregate(params: RunParams) -> None:
         ratio = (tr_tpw / en_tpw) if (tr_tpw is not None and en_tpw) else None
         if ratio is not None:
             density_by_model[model] = ratio
-        table_c_rows.append({
-            "model": model,
-            "tr_tokens_per_word": tr_tpw,
-            "en_tokens_per_word": en_tpw,
-            "ratio_tr_over_en": ratio,
-            "tr_tokens_per_sentence": tr.get("tokens_per_sentence"),
-            "en_tokens_per_sentence": en.get("tokens_per_sentence"),
-            "tr_n_words": tr.get("n_words"),
-            "en_n_words": en.get("n_words"),
-        })
+        table_c_rows.append(
+            {
+                "model": model,
+                "tr_tokens_per_word": tr_tpw,
+                "en_tokens_per_word": en_tpw,
+                "ratio_tr_over_en": ratio,
+                "tr_tokens_per_sentence": tr.get("tokens_per_sentence"),
+                "en_tokens_per_sentence": en.get("tokens_per_sentence"),
+                "tr_n_words": tr.get("n_words"),
+                "en_n_words": en.get("n_words"),
+            }
+        )
 
     _write_csv(out_root / "tokenizer_density.csv", table_c_rows)
     md_c_body = _write_md_table(
@@ -189,7 +174,9 @@ def run_aggregate(params: RunParams) -> None:
         "(n_words, n_tokens, n_sentences) are emitted alongside the ratios for full "
         "reproducibility.\n"
     )
-    (out_root / "tokenizer_density.md").write_text(md_c_body + methods_note, encoding="utf-8")
+    (out_root / "tokenizer_density.md").write_text(
+        md_c_body + methods_note, encoding="utf-8"
+    )
 
     if table_c_rows:
         labels = [r["model"] for r in table_c_rows]
@@ -210,7 +197,6 @@ def run_aggregate(params: RunParams) -> None:
         fig.savefig(out_root / "tokenizer_density.png", dpi=150)
         plt.close(fig)
 
-    # -- A) Calibration comparison (Belebele + MMLU, with CIs) --------------
     grouping_bel: dict[tuple[str, str], dict[str, dict]] = {}
     grouping_mmlu: dict[tuple[str, str], dict[str, dict]] = {}
     for q in quantized_runs:
@@ -224,14 +210,20 @@ def run_aggregate(params: RunParams) -> None:
 
     table_a_rows: list[dict] = []
     keys = sorted(set(grouping_bel.keys()) | set(grouping_mmlu.keys()))
-    for (model, method) in keys:
+    for model, method in keys:
         row: dict = {"model": model, "method": method}
         per_cal_bel = grouping_bel.get((model, method), {})
         for cal in ("english", "multilingual", "turkish"):
             entry = per_cal_bel.get(cal, {})
             row[f"bel_tr_{cal}"] = entry.get("accuracy")
             row[f"bel_tr_{cal}_n"] = entry.get("n_examples")
-        b_bel = baselines.get(model, {}).get("evaluations", {}).get("belebele", {}).get("by_language", {}).get("turkish", {})
+        b_bel = (
+            baselines.get(model, {})
+            .get("evaluations", {})
+            .get("belebele", {})
+            .get("by_language", {})
+            .get("turkish", {})
+        )
         row["bel_tr_fp16"] = b_bel.get("accuracy")
         row["bel_tr_fp16_n"] = b_bel.get("n_examples")
 
@@ -240,7 +232,13 @@ def run_aggregate(params: RunParams) -> None:
             entry = per_cal_mmlu.get(cal, {})
             row[f"mmlu_tr_{cal}"] = entry.get("accuracy")
             row[f"mmlu_tr_{cal}_n"] = entry.get("n_examples")
-        b_mmlu = baselines.get(model, {}).get("evaluations", {}).get("mmlu", {}).get("by_language", {}).get("turkish", {})
+        b_mmlu = (
+            baselines.get(model, {})
+            .get("evaluations", {})
+            .get("mmlu", {})
+            .get("by_language", {})
+            .get("turkish", {})
+        )
         row["mmlu_tr_fp16"] = b_mmlu.get("accuracy")
         row["mmlu_tr_fp16_n"] = b_mmlu.get("n_examples")
         table_a_rows.append(row)
@@ -249,20 +247,34 @@ def run_aggregate(params: RunParams) -> None:
 
     if table_a_rows:
         lines = ["## Calibration Comparison (TR accuracy on Belebele and MMLU)", ""]
-        header = ["model", "method",
-                  "bel EN-cal", "bel ML-cal", "bel TR-cal", "bel FP16",
-                  "mmlu EN-cal", "mmlu ML-cal", "mmlu TR-cal", "mmlu FP16"]
+        header = [
+            "model",
+            "method",
+            "bel EN-cal",
+            "bel ML-cal",
+            "bel TR-cal",
+            "bel FP16",
+            "mmlu EN-cal",
+            "mmlu ML-cal",
+            "mmlu TR-cal",
+            "mmlu FP16",
+        ]
         lines.append("| " + " | ".join(header) + " |")
         lines.append("|" + "|".join(["---"] * len(header)) + "|")
         for r in table_a_rows:
             cells = [
-                _fmt(r["model"]), _fmt(r["method"]),
+                _fmt(r["model"]),
+                _fmt(r["method"]),
                 _fmt_acc_ci(r.get("bel_tr_english"), r.get("bel_tr_english_n")),
-                _fmt_acc_ci(r.get("bel_tr_multilingual"), r.get("bel_tr_multilingual_n")),
+                _fmt_acc_ci(
+                    r.get("bel_tr_multilingual"), r.get("bel_tr_multilingual_n")
+                ),
                 _fmt_acc_ci(r.get("bel_tr_turkish"), r.get("bel_tr_turkish_n")),
                 _fmt_acc_ci(r.get("bel_tr_fp16"), r.get("bel_tr_fp16_n")),
                 _fmt_acc_ci(r.get("mmlu_tr_english"), r.get("mmlu_tr_english_n")),
-                _fmt_acc_ci(r.get("mmlu_tr_multilingual"), r.get("mmlu_tr_multilingual_n")),
+                _fmt_acc_ci(
+                    r.get("mmlu_tr_multilingual"), r.get("mmlu_tr_multilingual_n")
+                ),
                 _fmt_acc_ci(r.get("mmlu_tr_turkish"), r.get("mmlu_tr_turkish_n")),
                 _fmt_acc_ci(r.get("mmlu_tr_fp16"), r.get("mmlu_tr_fp16_n")),
             ]
@@ -279,7 +291,12 @@ def run_aggregate(params: RunParams) -> None:
         x = range(len(labels))
         bar_w = 0.2
         cals = ("english", "multilingual", "turkish", "fp16")
-        cal_keys = ("bel_tr_english", "bel_tr_multilingual", "bel_tr_turkish", "bel_tr_fp16")
+        cal_keys = (
+            "bel_tr_english",
+            "bel_tr_multilingual",
+            "bel_tr_turkish",
+            "bel_tr_fp16",
+        )
         fig, ax = plt.subplots(figsize=(max(6, len(labels) * 1.6), 4.5))
         for i, (cal, key) in enumerate(zip(cals, cal_keys)):
             vals = [r.get(key) or 0.0 for r in table_a_rows]
@@ -295,7 +312,6 @@ def run_aggregate(params: RunParams) -> None:
         fig.savefig(out_root / "calibration_comparison.png", dpi=150)
         plt.close(fig)
 
-    # -- B) Degradation table (Belebele + MMLU + PPL + density join) --------
     table_b_rows: list[dict] = []
     for q in quantized_runs:
         if q["model"] not in baselines:
@@ -329,13 +345,17 @@ def run_aggregate(params: RunParams) -> None:
         table_b_rows,
     )
 
-    # Sanity check: which runs collapsed to near-random or produced NaN PPL?
     collapsed: list[str] = []
     for q in quantized_runs:
         ev = q.get("evaluations", {})
         bel_tr = ev.get("belebele", {}).get("by_language", {}).get("turkish", {})
         bel_en = ev.get("belebele", {}).get("by_language", {}).get("english", {})
-        ppl_tr = ev.get("perplexity", {}).get("by_language", {}).get("turkish", {}).get("ppl")
+        ppl_tr = (
+            ev.get("perplexity", {})
+            .get("by_language", {})
+            .get("turkish", {})
+            .get("ppl")
+        )
         tag = f"{q['model']}/{q['method']}/{q['calibration']}"
         reasons = []
         if bel_tr.get("accuracy", 0) < 0.30 and bel_en.get("accuracy", 0) < 0.30:
@@ -355,14 +375,26 @@ def run_aggregate(params: RunParams) -> None:
             )
 
     if table_b_rows:
-        labels = [f"{r['model']}\n{r['method']} / {r['calibration']}" for r in table_b_rows]
+        labels = [
+            f"{r['model']}\n{r['method']} / {r['calibration']}" for r in table_b_rows
+        ]
         x = range(len(labels))
         bar_w = 0.35
         tr_vals = [r.get("tr_belebele_delta") or 0.0 for r in table_b_rows]
         en_vals = [r.get("en_belebele_delta") or 0.0 for r in table_b_rows]
         fig, ax = plt.subplots(figsize=(max(6, len(labels) * 1.4), 4.5))
-        ax.bar([xi - bar_w / 2 for xi in x], tr_vals, width=bar_w, label="TR \u0394accuracy")
-        ax.bar([xi + bar_w / 2 for xi in x], en_vals, width=bar_w, label="EN \u0394accuracy")
+        ax.bar(
+            [xi - bar_w / 2 for xi in x],
+            tr_vals,
+            width=bar_w,
+            label="TR \u0394accuracy",
+        )
+        ax.bar(
+            [xi + bar_w / 2 for xi in x],
+            en_vals,
+            width=bar_w,
+            label="EN \u0394accuracy",
+        )
         ax.set_xticks(list(x))
         ax.set_xticklabels(labels, rotation=20, ha="right")
         ax.set_ylabel("Belebele accuracy drop (baseline - quantized)")
@@ -374,10 +406,10 @@ def run_aggregate(params: RunParams) -> None:
         fig.savefig(out_root / "degradation.png", dpi=150)
         plt.close(fig)
 
-    # -- D) Tokenization vs degradation (Q3) --------------------------------
     pearson: float | None = None
     scatter_rows = [
-        r for r in table_b_rows
+        r
+        for r in table_b_rows
         if r.get("tr_over_en_tokens_per_word") is not None
         and r.get("tr_ppl_relative") is not None
         and isinstance(r.get("tr_ppl_relative"), (int, float))
@@ -408,7 +440,9 @@ def run_aggregate(params: RunParams) -> None:
             )
         ax.set_xlabel("TR / EN tokens-per-word ratio")
         ax.set_ylabel("TR perplexity relative increase")
-        ax.set_title(f"Tokenization density vs TR degradation (Pearson r = {pearson:.3f})")
+        ax.set_title(
+            f"Tokenization density vs TR degradation (Pearson r = {pearson:.3f})"
+        )
         ax.grid(linestyle="--", alpha=0.5)
         ax.legend(fontsize=7, loc="best")
         fig.tight_layout()
@@ -447,7 +481,6 @@ def run_aggregate(params: RunParams) -> None:
             "\n".join(lines) + "\n", encoding="utf-8"
         )
 
-    # -- summary.json -------------------------------------------------------
     summary = {
         "results_root": str(results_root),
         "n_baselines": len(baselines),

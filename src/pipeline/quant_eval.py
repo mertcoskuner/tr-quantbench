@@ -4,22 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from params import RunParams
+from src.params.run_params import RunParams
 from src.models.quantize import quantize_model
-from util import load_yaml, run_evaluations, set_seed, write_json
+from src.utils.eval_helper import run_evaluations
+from src.utils.io_helper import load_yaml, write_json
+from src.utils.run_helper import set_seed
 
 
 def run_quant_eval(params: RunParams) -> None:
-    """
-    End-to-end quantization + evaluation for one (model, method, calibration) cell of
-    the experiment grid.
-
-    1. Load the four configs (models, calibration, quantization, evaluation).
-    2. Resolve the calibration JSONL path and verify it exists.
-    3. Call quantize_model(...) to load FP16, quantize, and save to disk.
-    4. Free GPU memory, then reload the quantized weights for inference.
-    5. Run the requested evaluations against the quantized model.
-    6. Write results to results/quantized/{model}/{method}/{calibration}/results.json.
+    """Calibrate, quantize and evaluate one (model, method, calibration) cell of the
+    grid.
     """
     import torch
     from transformers import AutoTokenizer
@@ -58,12 +52,14 @@ def run_quant_eval(params: RunParams) -> None:
 
     if params.quantization.method == "gptq":
         from auto_gptq import AutoGPTQForCausalLM
+
         model = AutoGPTQForCausalLM.from_quantized(
             str(artifact_dir),
             device="cuda:0" if torch.cuda.is_available() else "cpu",
         )
     else:
         from awq import AutoAWQForCausalLM
+
         model = AutoAWQForCausalLM.from_quantized(
             str(artifact_dir),
             device_map="auto" if torch.cuda.is_available() else "cpu",

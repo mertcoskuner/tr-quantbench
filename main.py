@@ -1,29 +1,22 @@
-"""
-TR-QuantBench - the project's single entry point.
-
-Parses arguments once (via arguments.parse_arguments), then routes to the
-appropriate function in scripts/. No other file defines main() or argparse.
-"""
+"""Entry point: dispatch ``--task`` to its pipeline step."""
 
 from __future__ import annotations
 
-from arguments import parse_arguments
-from scripts import (
-    run_aggregate,
-    run_baseline,
-    run_data_prep_calibration,
-    run_data_prep_eval,
-    run_generate_slurm_tasks,
-    run_list_experiments,
-    run_quant_eval,
-    run_tokenizer,
-)
-from util import announce
+from args import args_parser
+from src.params.run_params import get_run_params
+from src.pipeline.aggregate import run_aggregate
+from src.pipeline.baseline import run_baseline
+from src.pipeline.data_prep import run_data_prep_calibration, run_data_prep_eval
+from src.pipeline.list_experiments import run_list_experiments
+from src.pipeline.quant_eval import run_quant_eval
+from src.pipeline.slurm_tasks import run_generate_slurm_tasks
+from src.pipeline.tokenizer import run_tokenizer
+from src.utils.run_helper import announce
 
 
 def main() -> None:
-    """Parse args, announce the run, then route to the matching run_* function."""
-    params = parse_arguments()
+    """Build the run parameters, print the banner and run the selected step."""
+    params = get_run_params(args_parser())
     announce(params)
 
     task = params.pipeline.task

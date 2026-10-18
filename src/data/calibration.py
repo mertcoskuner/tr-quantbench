@@ -1,19 +1,9 @@
-"""
-Build raw-text calibration sets for one of three conditions: english, multilingual, turkish.
-
-Output is a single JSONL file per condition (path from configs/calibration.yaml).
-Each line has the schema:
-
-    {"text": "<document>", "source": "<source name from config>"}
-
-The set is intentionally model-agnostic.
-"""
+"""Raw-text calibration sets for the english, multilingual and turkish conditions."""
 
 from __future__ import annotations
 from pathlib import Path
 from typing import Mapping
-from util import write_jsonl
-
+from src.utils.io_helper import write_jsonl
 
 CHARS_PER_TOKEN = 6
 
@@ -23,14 +13,7 @@ def build_calibration_set(
     calib_config: Mapping,
     seed: int,
 ) -> Path:
-    """
-    Materialize the calibration JSONL for `condition` and return its path.
-
-    For each source: target characters = (n_sequences * seq_len) * weight * CHARS_PER_TOKEN.
-    Streaming + shuffle-with-seed gives approximate (not bit-exact) reproducibility,
-    sufficient for our experimental scope. Documents are tagged with the originating
-    source name and written one per line to the YAML-configured output_path.
-    """
+    """Materialize the calibration JSONL for `condition` and return its path."""
     from datasets import load_dataset
 
     if condition not in calib_config.get("conditions", {}):

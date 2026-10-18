@@ -1,31 +1,5 @@
-"""
-Compute per-task, per-language degradation between an FP16 baseline and a
-quantized model. Pure compute, no file I/O — caller passes in the dicts.
-
-Public API:
-
-    compute_degradation(baseline_results, quantized_results) -> dict
-
-Both inputs are the "evaluations" sub-dicts written by scripts/baseline.py and
-scripts/quant_eval.py, e.g.:
-
-    {
-        "belebele":   {"by_language": {"turkish": {"accuracy": 0.62, ...}, ...}, ...},
-        "perplexity": {"by_language": {"turkish": {"ppl": 12.3, "nll": 2.51, ...}, ...}},
-        "mmlu":       {"by_language": {...}, ...},          # optional
-    }
-
-Returned dict shape:
-
-    {
-        "by_task": {
-            "belebele":   {"by_language": {lang: {"baseline", "quantized", "delta"}, ...}},
-            "mmlu":       {...},                             # only if present in both
-            "perplexity": {"by_language": {lang: {"baseline", "quantized", "delta", "relative"}, ...}},
-        }
-    }
-
-Convention: positive "delta" = degradation (accuracy dropped, perplexity rose).
+"""Per-task and per-language degradation of a quantized model against its FP16 baseline
+(pure compute, no I/O).
 """
 
 from __future__ import annotations
@@ -37,14 +11,7 @@ def compute_degradation(
     baseline_results: Mapping,
     quantized_results: Mapping,
 ) -> dict:
-    """
-    Per-task / per-language baseline vs quantized comparison.
-
-    Skips tasks not present in BOTH dicts (e.g. MMLU when one side ran without it).
-    For accuracy tasks the delta is `baseline - quantized` (positive = degradation).
-    For perplexity, both an absolute delta and a relative (% over baseline) are
-    reported; both are positive when quantization makes PPL worse.
-    """
+    """Per-task / per-language baseline vs quantized comparison."""
     by_task: dict[str, dict] = {}
 
     for task in ("belebele", "mmlu"):

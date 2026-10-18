@@ -1,4 +1,4 @@
-"""Generate Slurm sbatch scripts from experiments.yaml for cluster fan-out."""
+"""Generate Slurm sbatch scripts from experiments/grid.yaml for cluster fan-out."""
 
 from __future__ import annotations
 
@@ -6,9 +6,8 @@ import os
 import stat
 from pathlib import Path
 
-from params import RunParams
-from util import load_yaml
-
+from src.params.run_params import RunParams
+from src.utils.io_helper import load_yaml
 
 PYTHON_PATH = os.environ.get("TRQB_PYTHON", "python")
 GPU_GRES = os.environ.get("TRQB_GPU_GRES", "gpu:1")
@@ -19,21 +18,8 @@ TOKENIZER_TIME = "00:30:00"
 
 
 def run_generate_slurm_tasks(params: RunParams) -> None:
-    """
-    Walk experiments.yaml and emit one Slurm sbatch script per selected row plus
-    a submit_all.sh convenience wrapper.
-
-    Selection follows the same rules as `list_experiments`:
-        - --ids id1 id2 ...   : only those IDs (matched on id or model)
-        - --all               : include rows with required: false
-        - default             : required: true only
-
-    Three row kinds produce three task types:
-        - baselines       -> --task baseline --model X
-        - experiments     -> --task quant_eval --model X --method Y --calibration Z
-        - tokenizer       -> --task tokenizer --model X       (no GPU, 15-min cap)
-
-    Outputs are written to slurm/{id}.sh; submit_all.sh runs `sbatch` on each.
+    """Write one sbatch script per selected grid row to ``slurm/{id}.sh`` plus
+    ``submit_all.sh``.
     """
     grid = load_yaml(params.pipeline.experiments_file)
 
@@ -174,17 +160,21 @@ def run_generate_slurm_tasks(params: RunParams) -> None:
         "#!/bin/bash",
         f"# Submit all {len(written)} sbatch scripts in this directory.",
         "set -e",
-        "for f in \"$(dirname \"$0\")\"/*.sh; do",
-        "    [ \"$(basename \"$f\")\" = \"submit_all.sh\" ] && continue",
-        "    echo \"sbatch $f\"",
-        "    sbatch \"$f\"",
+        'for f in "$(dirname "$0")"/*.sh; do',
+        '    [ "$(basename "$f")" = "submit_all.sh" ] && continue',
+        '    echo "sbatch $f"',
+        '    sbatch "$f"',
         "done",
         "",
     ]
     submit_all.write_text("\n".join(submit_lines), encoding="utf-8")
-    submit_all.chmod(submit_all.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    submit_all.chmod(
+        submit_all.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
+    )
 
-    print(f"[generate_slurm_tasks] wrote {len(written)} sbatch scripts under {out_dir}/")
+    print(
+        f"[generate_slurm_tasks] wrote {len(written)} sbatch scripts under {out_dir}/"
+    )
     for p in written:
         print(f"  {p}")
     print(f"  {submit_all}  (wrapper)")

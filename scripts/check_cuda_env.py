@@ -9,7 +9,9 @@ import sys
 
 def _run(command: list[str]) -> str:
     try:
-        return subprocess.check_output(command, stderr=subprocess.STDOUT, text=True).strip()
+        return subprocess.check_output(
+            command, stderr=subprocess.STDOUT, text=True
+        ).strip()
     except Exception as exc:  # pragma: no cover - diagnostic script
         return f"{type(exc).__name__}: {exc}"
 

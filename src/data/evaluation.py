@@ -1,42 +1,17 @@
-"""
-Materialize evaluation corpora to local JSONL files so the evaluator does not have
-to hit HuggingFace at evaluation time.
-
-Three preparers, one per task family:
-
-    prepare_belebele(eval_config)              -> {lang: path}
-    prepare_perplexity(eval_config, seed)      -> {lang: path}
-    prepare_mmlu(eval_config)                  -> {tag: path}  (or {} if disabled)
-
-Output schemas:
-
-    Belebele JSONL line:
-        {"flores_passage", "question", "mc_answer1..4", "correct_answer_num", "lang"}
-
-    Perplexity JSONL line:
-        {"text", "source"}
-
-    MMLU JSONL line:
-        {"question", "choices": [...], "answer": <int>, "subject", "lang"}
-"""
+"""Evaluation corpora written to local JSONL so evaluation does not hit HuggingFace."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Mapping
 
-from util import write_jsonl
-
+from src.utils.io_helper import write_jsonl
 
 PERPLEXITY_CHARS_PER_TOKEN = 6
 
 
 def prepare_belebele(eval_config: Mapping) -> dict[str, Path]:
-    """
-    Download Belebele for the configured Turkish and English subsets and write one
-    JSONL per language. Belebele is small (900 examples per language) so we materialize
-    all of them with no sampling.
-    """
+    """Write one JSONL per configured language with all 900 Belebele examples."""
     from datasets import load_dataset
 
     cfg = eval_config["belebele"]
@@ -71,10 +46,8 @@ def prepare_belebele(eval_config: Mapping) -> dict[str, Path]:
 
 
 def prepare_perplexity(eval_config: Mapping, seed: int) -> dict[str, Path]:
-    """
-    For each configured language, stream raw text from its sources until enough
-    characters are gathered (n_tokens * PERPLEXITY_CHARS_PER_TOKEN), then write a
-    single JSONL per language. Sources within a language are pooled with equal weight.
+    """Stream raw text per language until ``n_tokens * PERPLEXITY_CHARS_PER_TOKEN``
+    characters are gathered, then write one JSONL per language.
     """
     from datasets import load_dataset
 
@@ -92,7 +65,9 @@ def prepare_perplexity(eval_config: Mapping, seed: int) -> dict[str, Path]:
         for src in sources:
             split = src.get("split", "validation")
             if src.get("subset"):
-                ds = load_dataset(src["hf_id"], src["subset"], split=split, streaming=True)
+                ds = load_dataset(
+                    src["hf_id"], src["subset"], split=split, streaming=True
+                )
             else:
                 ds = load_dataset(src["hf_id"], split=split, streaming=True)
             ds = ds.shuffle(seed=seed, buffer_size=10_000)
@@ -118,14 +93,8 @@ def prepare_perplexity(eval_config: Mapping, seed: int) -> dict[str, Path]:
 
 
 def prepare_mmlu(eval_config: Mapping) -> dict[str, Path]:
-    """
-    Download MMLU (English) and TR-MMLU (Turkish) and write one JSONL per language
-    when `mmlu.enabled` is true; otherwise return an empty dict and log the skip.
-
-    Datasets that expose an "all" subset (e.g. cais/mmlu) are loaded in a single
-    call. Datasets that only ship per-subject configs (e.g. malhajar/MMLU-tr, with
-    57 subjects) are iterated and concatenated. Both shapes share the same
-    {question, choices, answer, subject} schema so one normalization loop works.
+    """Write the MMLU (English) and TR-MMLU (Turkish) JSONLs when ``mmlu.enabled``;
+    otherwise return an empty dict.
     """
     from datasets import get_dataset_config_names, load_dataset
 
@@ -165,7 +134,9 @@ def prepare_mmlu(eval_config: Mapping) -> dict[str, Path]:
 
         out_path = out_root / f"{lang_tag}.jsonl"
         n = write_jsonl(out_path, rows)
-        print(f"[mmlu:{lang_tag}] {n} items across {len(subset_names)} subset(s) -> {out_path}")
+        print(
+            f"[mmlu:{lang_tag}] {n} items across {len(subset_names)} subset(s) -> {out_path}"
+        )
         written[lang_tag] = out_path
 
     return written

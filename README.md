@@ -197,38 +197,42 @@ they run from `$SLURM_SUBMIT_DIR` and call `python` from your active environment
 (no hardcoded paths). Regenerate them for your own grid with
 `python main.py --task generate_slurm_tasks` (override `TRQB_PYTHON`,
 `TRQB_GPU_GRES`, `TRQB_PROJECT_ROOT` as needed). For a single-node multi-GPU run,
-see `scripts/run_parallel_experiments.sh`. A CUDA 11.8 / older-driver dependency
-set is provided in `requirements-cu118.txt`.
+see `scripts/run_parallel_experiments.sh`. On hosts with CUDA 11.x drivers (R470,
+V100), install the CUDA 11.8 build of PyTorch first and pin the matching stack:
+
+```bash
+pip install torch==2.4.1+cu118 --extra-index-url https://download.pytorch.org/whl/cu118
+pip install transformers==4.46.3 accelerate==0.34.2 auto-gptq==0.7.1 peft==0.13.0
+pip install -r requirements.txt
+```
 
 ## Repository structure
 
 ```
 tr-quantbench/
 ├── main.py                   # single entry point: python main.py --task <task>
-├── arguments.py              # the one argparse definition
-├── experiments.yaml          # the (model, method, calibration) grid
-├── requirements.txt          # default dependency set
-├── requirements-cu118.txt    # CUDA 11.8 variant (older GPU/V100 hosts)
+├── args.py                   # args_parser(): every command-line option
+├── requirements.txt          # dependency set
 │
-├── configs/                  # all hyperparameters, seeds, dataset IDs
+├── experiments/              # all hyperparameters, seeds, dataset IDs
+│   ├── grid.yaml             # the (model, method, calibration) grid
 │   ├── models.yaml           # model registry
 │   ├── quantization.yaml     # GPTQ / AWQ hyperparameters (seed 42)
 │   ├── calibration.yaml      # calibration sources, weights, token budget
 │   └── evaluation.yaml       # Belebele / MMLU / perplexity settings
 │
-├── params/                   # typed dataclasses parsed from the CLI
-├── scripts/                  # one run_* dispatch function per task
-│   ├── data_prep.py  baseline.py  quant_eval.py  tokenizer.py  aggregate.py
-│   ├── slurm_tasks.py         # generate_slurm_tasks
-│   └── setup_container.sh  run_container_experiments.sh  run_parallel_experiments.sh
-│
-├── src/                      # library code (no argparse, no main())
+├── src/
+│   ├── pipeline/             # one run_* function per task (data_prep, baseline,
+│   │                         #   quant_eval, tokenizer, aggregate, slurm_tasks, ...)
+│   ├── params/               # typed dataclasses built from the CLI (get_run_params)
 │   ├── data/                 # calibration.py, evaluation.py (corpus loaders)
 │   ├── models/               # loader.py, quantize.py (GPTQ / AWQ wrappers)
 │   ├── evaluation/           # belebele.py, mmlu.py, perplexity.py
-│   └── analysis/             # degradation.py (deltas vs FP16)
+│   ├── analysis/             # degradation.py (deltas vs FP16)
+│   └── utils/                # io, run (seeding, banner) and eval helpers
 │
-├── util/                     # shared helpers (YAML, seeding, eval runner)
+├── scripts/                  # setup_container.sh, run_container_experiments.sh,
+│                             #   run_parallel_experiments.sh, check_cuda_env.py
 ├── slurm/                    # parameterized SLURM job scripts
 ├── notebooks/                # colab_full_eval.ipynb (GPU eval helper)
 └── results/                  # committed raw results.json + aggregated tables/plots
@@ -236,7 +240,7 @@ tr-quantbench/
 
 ## Configuration & reproducibility
 
-- All hyperparameters, seeds, token budgets, and dataset IDs live in `configs/`.
+- All hyperparameters, seeds, token budgets, and dataset IDs live in `experiments/`.
   Do not hardcode them in source.
 - **Fixed seed 42** across sampling, quantization, and evaluation.
 - Quantization: 4-bit, group size 128; GPTQ `desc_act=false`, `damp_percent=0.01`;

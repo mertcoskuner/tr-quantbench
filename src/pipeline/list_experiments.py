@@ -1,15 +1,9 @@
-"""List experiments defined in experiments.yaml.
-
-Filtering rules:
-  - --ids id1 id2 ...   : show only those IDs (across experiments + baselines + tokenizer_analysis)
-  - --all               : include rows with required: false
-  - default             : show only required: true rows
-"""
+"""List experiments defined in experiments/grid.yaml."""
 
 from __future__ import annotations
 
-from params import RunParams
-from util import load_yaml
+from src.params.run_params import RunParams
+from src.utils.io_helper import load_yaml
 
 
 def run_list_experiments(params: RunParams) -> None:

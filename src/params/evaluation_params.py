@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Literal
 
 EvalTask = Literal["belebele", "perplexity", "mmlu"]
@@ -11,5 +11,5 @@ class EvaluationParams:
     """Which evaluation tasks to run and where the eval config lives."""
 
     tasks: tuple[EvalTask, ...] = ("belebele", "perplexity")
-    config_path: str = "configs/evaluation.yaml"
+    config_path: str = "experiments/evaluation.yaml"
     device: str = "cuda"

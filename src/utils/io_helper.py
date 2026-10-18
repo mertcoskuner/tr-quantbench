@@ -1,55 +1,26 @@
-"""
-Shared utilities: config loading, seeding, IO, run announcements.
-
-Heavy imports (torch, numpy) are in the functions that need them so
-that lightweight tasks start instantly.
-"""
+"""YAML, JSON and JSONL file helpers."""
 
 from __future__ import annotations
 
 import json
 import os
-import random
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Iterable, Iterator
+from typing import Any, Iterable, Iterator
 
 import yaml
 
-if TYPE_CHECKING:
-    from params import RunParams
-
-
 
 def load_yaml(path: str | os.PathLike) -> dict:
-    """
-    Here we will use a helper function to load our yaml configurations.
-
-    """
+    """Load a YAML file into a dict."""
     with open(path, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f)
     if data is None:
         return {}
     if not isinstance(data, dict):
-        raise ValueError(f"Top-level YAML in {path} must be a mapping, got {type(data).__name__}")
+        raise ValueError(
+            f"Top-level YAML in {path} must be a mapping, got {type(data).__name__}"
+        )
     return data
-
-
-def set_seed(seed: int) -> None:
-    """Set seeds for python, numpy, torch (CPU + CUDA) for reproducibility."""
-    random.seed(seed)
-    os.environ["PYTHONHASHSEED"] = str(seed)
-    try:
-        import numpy as np
-        np.random.seed(seed)
-    except ImportError:
-        pass
-    try:
-        import torch
-        torch.manual_seed(seed)
-        if torch.cuda.is_available():
-            torch.cuda.manual_seed_all(seed)
-    except ImportError:
-        pass
 
 
 def ensure_dir(path: str | os.PathLike) -> Path:
@@ -88,18 +59,3 @@ def read_jsonl(path: str | os.PathLike) -> Iterator[Any]:
             if not line:
                 continue
             yield json.loads(line)
-
-
-def quant_artifact_dir(root: str | os.PathLike, model_key: str, method: str, calibration: str) -> Path:
-    """results/quantized/{model}/{method}/{calibration}/"""
-    return Path(root) / "quantized" / model_key / method / calibration
-
-
-def announce(params: "RunParams") -> None:
-    """Print a one-line header describing the run so the user can see what kicked off."""
-    p = params
-    print(
-        f"[tr-quantbench] task={p.pipeline.task}  model={p.model.key}  "
-        f"method={p.quantization.method}  calibration={p.calibration.condition}  "
-        f"evals={','.join(p.evaluation.tasks)}"
-    )

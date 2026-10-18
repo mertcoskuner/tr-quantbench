@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from params import RunParams
+from src.params.run_params import RunParams
 from src.data.calibration import build_calibration_set
 from src.data.evaluation import prepare_belebele, prepare_mmlu, prepare_perplexity
-from util import load_yaml, set_seed
+from src.utils.io_helper import load_yaml
+from src.utils.run_helper import set_seed
 
 
 def run_data_prep_calibration(params: RunParams) -> None:
-    """
-    Build the calibration JSONL for the condition selected in `params.calibration`.
+    """Build the calibration JSONL for the condition selected in `params.calibration`.
 
-    Reads source weights from configs/calibration.yaml and writes the condition's
+    Reads source weights from experiments/calibration.yaml and writes the condition's
     output_path with one document per line tagged by source.
     """
     calib_cfg = load_yaml(params.calibration.config_path)
@@ -28,10 +28,7 @@ def run_data_prep_calibration(params: RunParams) -> None:
 
 
 def run_data_prep_eval(params: RunParams) -> None:
-    """
-    Materialize Belebele (TR + EN), the held-out perplexity corpus, and MMLU/TR-MMLU
-    (when enabled). Each preparer logs its own outputs; this wrapper just orchestrates.
-    """
+    """Write the Belebele, perplexity and (if enabled) MMLU evaluation corpora."""
     eval_cfg = load_yaml(params.evaluation.config_path)
     seed = int(eval_cfg.get("seed", 42))
     set_seed(seed)
